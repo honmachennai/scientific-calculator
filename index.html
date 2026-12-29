@@ -1,0 +1,2370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>科学计算器</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #0e1014;
+      color: #f3f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.calc-body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px 32px;
+      background-color: #0e1014;
+      color: #f3f5f9;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .app-shell.pro-open {
+      max-width: 860px;
+    }
+
+    .calc-card {
+      background: linear-gradient(180deg, #191d25 0%, #14171e 100%);
+      border: 1px solid #2a303d;
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    /* Header bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f3c465, #d49027);
+      box-shadow: 0 0 10px rgba(240, 185, 77, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #f3f5f9;
+      letter-spacing: 0.02em;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid #2f3645;
+      background: #202530;
+      color: #d6dde9;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      user-select: none;
+    }
+
+    .pill-btn:hover {
+      background: #272d3b;
+      border-color: #3f485c;
+      color: #ffffff;
+    }
+
+    .pill-btn:active {
+      transform: translateY(1px);
+    }
+
+    .pill-btn.gold-outline {
+      border-color: rgba(240, 185, 77, 0.45);
+      color: #f3c465;
+      background: rgba(240, 185, 77, 0.08);
+    }
+
+    .pill-btn.gold-outline:hover {
+      background: rgba(240, 185, 77, 0.16);
+      border-color: rgba(240, 185, 77, 0.72);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(180deg, #f0b94d 0%, #d9992b 100%);
+      border-color: #f4c66a;
+      color: #15120c;
+      font-weight: 600;
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(240, 185, 77, 0.2);
+      color: #f3c465;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-btn.active .badge-count {
+      background: rgba(21, 18, 12, 0.18);
+      color: #15120c;
+    }
+
+    /* Display screen */
+    .display-panel {
+      background: #11141a;
+      border: 1px solid #262c38;
+      border-radius: 18px;
+      padding: 14px 16px 16px;
+      margin-bottom: 14px;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .angle-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(240, 185, 77, 0.42);
+      background: rgba(240, 185, 77, 0.11);
+      color: #f5c96e;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .angle-badge:hover {
+      background: rgba(240, 185, 77, 0.2);
+      border-color: rgba(240, 185, 77, 0.72);
+    }
+
+    .angle-badge.rad-mode {
+      border-color: rgba(122, 178, 255, 0.48);
+      background: rgba(122, 178, 255, 0.12);
+      color: #9ac6ff;
+    }
+
+    .memory-badge {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(110, 211, 168, 0.35);
+      background: rgba(110, 211, 168, 0.1);
+      color: #8ee0be;
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+
+    .memory-badge.visible {
+      display: inline-flex;
+    }
+
+    .copy-btn {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid #2b313f;
+      background: #1b1f29;
+      color: #9aa5b8;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      color: #f3f5f9;
+      border-color: #3f485c;
+    }
+
+    .expr-line {
+      min-height: 28px;
+      text-align: right;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #9ea8ba;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      scrollbar-color: #32394a transparent;
+      font-variant-numeric: tabular-nums;
+      padding-bottom: 4px;
+    }
+
+    .expr-exp-tag {
+      display: inline-block;
+      color: #f0b94d;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 2px;
+    }
+
+    .result-line {
+      min-height: 48px;
+      text-align: right;
+      font-size: 38px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: #f6f8fc;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      scrollbar-color: #32394a transparent;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .result-line.is-preview {
+      color: #aeb8c9;
+      font-size: 28px;
+      font-weight: 500;
+    }
+
+    /* Friendly error banner */
+    .error-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(232, 118, 108, 0.12);
+      border: 1px solid rgba(232, 118, 108, 0.35);
+      color: #f6b3ac;
+      font-size: 13px;
+      line-height: 1.45;
+      flex-wrap: wrap;
+    }
+
+    .error-banner.visible {
+      display: flex;
+    }
+
+    .error-fix-btn {
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(240, 185, 77, 0.55);
+      background: rgba(240, 185, 77, 0.16);
+      color: #f7ce7b;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .error-fix-btn:hover {
+      background: rgba(240, 185, 77, 0.28);
+    }
+
+    /* History receipt drawer */
+    .history-drawer {
+      display: none;
+      margin-bottom: 14px;
+      background: #13161d;
+      border: 1px solid #282e3b;
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .history-drawer.open {
+      display: block;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .history-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #dce2ed;
+    }
+
+    .history-sub {
+      font-size: 12px;
+      color: #8892a6;
+      margin-left: 6px;
+      font-weight: 400;
+    }
+
+    .history-clear {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid #2f3645;
+      background: #1d222c;
+      color: #c2cad8;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .history-clear:hover {
+      color: #f6b3ac;
+      border-color: rgba(232, 118, 108, 0.45);
+    }
+
+    .history-list {
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: #32394a transparent;
+    }
+
+    .history-empty {
+      padding: 14px 8px;
+      text-align: center;
+      color: #7d879b;
+      font-size: 13px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: #1a1f28;
+      border: 1px solid #262d3b;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      text-align: left;
+    }
+
+    .history-item:hover {
+      background: #212734;
+      border-color: rgba(240, 185, 77, 0.4);
+    }
+
+    .history-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-expr {
+      font-size: 12px;
+      color: #939eb2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-res {
+      font-size: 16px;
+      font-weight: 600;
+      color: #f3f5f9;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .history-tag-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid #303849;
+      background: #151921;
+      color: #b7c0d1;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .history-tag-btn:hover {
+      border-color: rgba(240, 185, 77, 0.55);
+      color: #f3c465;
+    }
+
+    /* Main Workspace: Pro Drawer + Everyday Keypad */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 780px) {
+      .app-shell.pro-open .workspace {
+        flex-direction: row;
+        align-items: stretch;
+      }
+
+      .app-shell.pro-open .pro-drawer {
+        flex: 1.08;
+        border-right: 1px solid #262d3b;
+        padding-right: 14px;
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      .app-shell.pro-open .basic-section {
+        flex: 1;
+      }
+    }
+
+    /* Pro Scientific Drawer */
+    .pro-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      border-bottom: 1px solid #262d3b;
+      padding-bottom: 14px;
+    }
+
+    .app-shell.pro-open .pro-drawer {
+      display: flex;
+    }
+
+    .drawer-section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #8f9ab0;
+      padding: 0 2px;
+    }
+
+    .memory-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .pro-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    /* Tooltip explanation bar inside Pro Drawer */
+    .hint-bar {
+      margin-top: auto;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: #12151c;
+      border: 1px solid #242b38;
+      color: #a6b1c4;
+      font-size: 12px;
+      line-height: 1.45;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #f0b94d;
+      flex-shrink: 0;
+    }
+
+    /* Basic section */
+    .basic-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quick-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .basic-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    /* Key buttons */
+    .key {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      font-family: inherit;
+      padding: 0 4px;
+    }
+
+    .key:active {
+      transform: translateY(1.5px) scale(0.985);
+    }
+
+    .key:focus-visible {
+      outline: 2px solid #f0b94d;
+      outline-offset: 2px;
+    }
+
+    /* Everyday number keys */
+    .key-num {
+      height: 58px;
+      background: #242934;
+      border-color: #2f3645;
+      color: #f5f7fb;
+      font-size: 22px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+    }
+
+    .key-num:hover {
+      background: #2c3240;
+      border-color: #3d465a;
+    }
+
+    /* Everyday operator keys */
+    .key-op {
+      height: 58px;
+      background: #2b3242;
+      border-color: #384156;
+      color: #f3c465;
+      font-size: 24px;
+      font-weight: 500;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+    }
+
+    .key-op:hover {
+      background: #333c50;
+      border-color: rgba(240, 185, 77, 0.5);
+    }
+
+    /* Everyday utility keys */
+    .key-util {
+      height: 58px;
+      background: #1e232d;
+      border-color: #2b3240;
+      color: #d6dde9;
+      font-size: 17px;
+      font-weight: 500;
+    }
+
+    .key-util:hover {
+      background: #252b38;
+      border-color: #3a4356;
+      color: #ffffff;
+    }
+
+    .key-clear {
+      color: #f3998f;
+      border-color: rgba(232, 118, 108, 0.25);
+    }
+
+    .key-clear:hover {
+      background: rgba(232, 118, 108, 0.14);
+      border-color: rgba(232, 118, 108, 0.45);
+      color: #ffb8b0;
+    }
+
+    /* Warm gold equals key */
+    .key-eq {
+      height: 58px;
+      background: linear-gradient(180deg, #f3c159 0%, #d89626 100%);
+      border-color: #f7cf78;
+      color: #15120c;
+      font-size: 26px;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(226, 164, 59, 0.3);
+    }
+
+    .key-eq:hover {
+      background: linear-gradient(180deg, #f7cb6d 0%, #e1a131 100%);
+      box-shadow: 0 6px 20px rgba(226, 164, 59, 0.42);
+    }
+
+    /* Quick strip keys */
+    .key-quick {
+      height: 44px;
+      border-radius: 12px;
+      background: #1c212b;
+      border-color: #2a3140;
+      color: #cdd5e3;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .key-quick:hover {
+      background: #242a37;
+      border-color: #3b4458;
+      color: #ffffff;
+    }
+
+    .key-quick.pro-toggle-key {
+      border-color: rgba(240, 185, 77, 0.42);
+      background: rgba(240, 185, 77, 0.1);
+      color: #f4c76b;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .key-quick.pro-toggle-key:hover {
+      background: rgba(240, 185, 77, 0.18);
+      border-color: rgba(240, 185, 77, 0.7);
+    }
+
+    .key-quick.pro-toggle-key.open {
+      background: rgba(240, 185, 77, 0.22);
+      border-color: #f0b94d;
+    }
+
+    /* Memory keys */
+    .key-mem {
+      height: 44px;
+      border-radius: 11px;
+      background: #1a202c;
+      border-color: #283144;
+      color: #c5cfe0;
+    }
+
+    .key-mem:hover {
+      background: #222a3a;
+      border-color: rgba(110, 211, 168, 0.45);
+      color: #9be7c7;
+    }
+
+    /* Scientific keys */
+    .key-sci {
+      height: 58px;
+      border-radius: 13px;
+      background: #1b212e;
+      border-color: #2a3347;
+      color: #e6ecf7;
+    }
+
+    .key-sci:hover {
+      background: #232b3c;
+      border-color: rgba(240, 185, 77, 0.48);
+    }
+
+    .key-sci.shift-active {
+      background: linear-gradient(180deg, #f0b94d 0%, #d89626 100%);
+      border-color: #f6cd76;
+      color: #16130d;
+    }
+
+    .key-sci.shift-active .key-sub {
+      color: #2c2414;
+    }
+
+    .key-main {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+
+    .key-mem .key-main {
+      font-size: 13px;
+    }
+
+    .key-sub {
+      font-size: 12px;
+      color: #8f9bb1;
+      line-height: 1.1;
+      font-weight: 400;
+    }
+
+    .key-util .key-sub {
+      font-size: 12px;
+      color: #8a95aa;
+    }
+
+    .key-sci:hover .key-sub {
+      color: #d6deec;
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: #778196;
+    }
+
+    @media (max-width: 420px) {
+      body.calc-body {
+        padding: 10px 8px 24px;
+      }
+
+      .calc-card {
+        padding: 14px 12px;
+        border-radius: 20px;
+      }
+
+      .result-line {
+        font-size: 32px;
+      }
+
+      .key-num, .key-op, .key-util, .key-eq, .key-sci {
+        height: 54px;
+      }
+    }
+  </style>
+</head>
+<body class="calc-body">
+  <main class="app-shell" id="appShell">
+    <section class="calc-card" aria-label="科学计算器">
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <div class="brand-group">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-title">科学计算器</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="pill-btn" id="historyToggleBtn" aria-expanded="false">
+            <span>历史小票</span>
+            <span class="badge-count" id="historyCount">0</span>
+          </button>
+          <button type="button" class="pill-btn gold-outline" id="proHeaderToggleBtn" aria-expanded="false">
+            <span id="proHeaderToggleLabel">展开专业键</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Display Screen -->
+      <div class="display-panel">
+        <div class="status-strip">
+          <div class="status-left">
+            <button
+              type="button"
+              class="angle-badge"
+              id="angleModeBtn"
+              title="点一下切换角度计算方式：度（量角器）或 弧度（圆周）"
+            >
+              <span id="angleModeText">角度：度</span>
+            </button>
+            <button
+              type="button"
+              class="memory-badge"
+              id="memoryBadge"
+              title="草稿纸里当前存着的数，点一下可以直接拿出来用"
+            >
+              <span id="memoryBadgeText">草稿：0</span>
+            </button>
+          </div>
+          <button type="button" class="copy-btn" id="copyResultBtn">复制得数</button>
+        </div>
+
+        <div class="expr-line" id="exprDisplay" aria-live="polite"></div>
+        <div class="result-line" id="resultDisplay" aria-live="polite">0</div>
+
+        <div class="error-banner" id="errorBanner" role="alert">
+          <span id="errorText"></span>
+          <button type="button" class="error-fix-btn" id="errorFixBtn" style="display:none;">帮我补齐括号</button>
+        </div>
+      </div>
+
+      <!-- Collapsible History Receipt -->
+      <section class="history-drawer" id="historyDrawer" aria-label="历史计算小票">
+        <div class="history-head">
+          <div>
+            <span class="history-title">历史计算小票</span>
+            <span class="history-sub">点一下旧记录，结果直接拿来接着算</span>
+          </div>
+          <button type="button" class="history-clear" id="clearHistoryBtn">清空小票</button>
+        </div>
+        <div class="history-list" id="historyList">
+          <div class="history-empty">还没有算过题目，算完的每一笔都会记在这里</div>
+        </div>
+      </section>
+
+      <!-- Main Key Workspace -->
+      <div class="workspace">
+        <!-- Collapsible Pro Scientific Drawer -->
+        <section class="pro-drawer" id="proDrawer" aria-label="专业科学按钮区">
+          <div class="drawer-section-label">
+            <span>草稿纸存数</span>
+            <span>临时存一个数，待会儿接着算</span>
+          </div>
+          <div class="memory-row">
+            <button type="button" class="key key-mem" data-action="mc" data-hint="清空草稿纸里存着的数字">
+              <span class="key-main">MC</span>
+              <span class="key-sub">清草稿</span>
+            </button>
+            <button type="button" class="key key-mem" data-action="mr" data-hint="把草稿纸里存着的数字取出来填到算式里">
+              <span class="key-main">MR</span>
+              <span class="key-sub">取草稿</span>
+            </button>
+            <button type="button" class="key key-mem" data-action="mplus" data-hint="把当前得数加到草稿纸里存着的数上">
+              <span class="key-main">M+</span>
+              <span class="key-sub">草稿加</span>
+            </button>
+            <button type="button" class="key key-mem" data-action="mminus" data-hint="从草稿纸存着的数里减掉当前得数">
+              <span class="key-main">M−</span>
+              <span class="key-sub">草稿减</span>
+            </button>
+            <button type="button" class="key key-mem" data-action="ms" data-hint="直接把当前得数抄到草稿纸里存起来">
+              <span class="key-main">MS</span>
+              <span class="key-sub">存草稿</span>
+            </button>
+          </div>
+
+          <div class="drawer-section-label">
+            <span>专业科学按钮</span>
+            <span id="shiftStatusNote">正算档（点左上角“反算”可切换）</span>
+          </div>
+
+          <div class="pro-grid" id="proGrid">
+            <!-- Row 1: Shift & Trig -->
+            <button type="button" class="key key-sci" id="shiftToggleBtn" data-action="shift" data-hint="像汽车换挡一样，点一下把正算切换成反推（比如由边长反推角度、开立方）">
+              <span class="key-main">反算</span>
+              <span class="key-sub">切换档</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="sin" data-shift-sci="asin" data-hint="正弦：已知角度算三角形边长比例（按当前度/弧度算）" data-shift-hint="反正弦：已知 -1 到 1 之间的比值，反推出角度">
+              <span class="key-main">sin</span>
+              <span class="key-sub">正弦</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="cos" data-shift-sci="acos" data-hint="余弦：已知角度算三角形邻边比例（按当前度/弧度算）" data-shift-hint="反余弦：已知 -1 到 1 之间的比值，反推出角度">
+              <span class="key-main">cos</span>
+              <span class="key-sub">余弦</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="tan" data-shift-sci="atan" data-hint="正切：已知角度算斜坡坡度比例（按当前度/弧度算）" data-shift-hint="反正切：已知坡度比值，反推出对应的角度">
+              <span class="key-main">tan</span>
+              <span class="key-sub">正切</span>
+            </button>
+
+            <!-- Row 2: Powers & Roots -->
+            <button type="button" class="key key-sci" data-sci="sq" data-shift-sci="cube" data-hint="平方：让前面的数自己乘自己一次（比如 5 的平方得 25）" data-shift-hint="立方：让前面的数连续自乘三次（比如 3 的立方得 27）">
+              <span class="key-main">x²</span>
+              <span class="key-sub">平方</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="pow" data-shift-sci="nthroot" data-hint="几次方：比如先按 2，点这个键，再按 5，就是 2 连续乘 5 次得 32" data-shift-hint="开几次方：先输数字，点这个键，再输次数（比如 16 开 4 次方得 2）">
+              <span class="key-main">xʸ</span>
+              <span class="key-sub">几次方</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="sqrt" data-shift-sci="cbrt" data-hint="开根号：由正方形面积反推边长（比如 9 开根号得 3）" data-shift-hint="开立方：由正方体体积反推边长（比如 27 开立方得 3）">
+              <span class="key-main">√</span>
+              <span class="key-sub">开根号</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="inv" data-hint="倒数：用 1 除以这个数（比如 4 的倒数是 0.25）">
+              <span class="key-main">1/x</span>
+              <span class="key-sub">倒数</span>
+            </button>
+
+            <!-- Row 3: Logs, Factorial, Abs -->
+            <button type="button" class="key key-sci" data-sci="log" data-shift-sci="pow10" data-hint="常用对数：算一个数是 10 翻了多少倍（比如 1000 对应 3）" data-shift-hint="10 的几次方：1 后面添几个零（比如填 4 就是 10000）">
+              <span class="key-main">log</span>
+              <span class="key-sub">十底对数</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="ln" data-shift-sci="exp" data-hint="自然对数：以自然常数 e（约 2.718）为底算翻倍次数" data-shift-hint="自然指数：计算自然常数 e 的几次方">
+              <span class="key-main">ln</span>
+              <span class="key-sub">自然对数</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="fact" data-hint="连乘（阶乘）：从 1 一路乘到这个数（比如 5! = 1×2×3×4×5 = 120）">
+              <span class="key-main">n!</span>
+              <span class="key-sub">连乘</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="abs" data-hint="去负号（绝对值）：不管正数负数，都变成不带负号的正数">
+              <span class="key-main">|x|</span>
+              <span class="key-sub">去负号</span>
+            </button>
+
+            <!-- Row 4: Constants, Scientific Notation, Mod -->
+            <button type="button" class="key key-sci" data-sci="pi" data-hint="圆周率（约 3.14159）：算圆周长和面积时直接用">
+              <span class="key-main">π</span>
+              <span class="key-sub">圆周率</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="euler" data-hint="自然常数（约 2.71828）：理科和复利计算常用的固定数">
+              <span class="key-main">e</span>
+              <span class="key-sub">自然数</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="sciexp" data-hint="天文数字写法：比如按 3、点这个键、再按 8，就是 3 后面带 8 个零（3亿）">
+              <span class="key-main">×10ˣ</span>
+              <span class="key-sub">天文数</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="mod" data-hint="求余数：算除法剩下的零头（比如 10 除以 3 余 1）">
+              <span class="key-main">余数</span>
+              <span class="key-sub">除后零头</span>
+            </button>
+          </div>
+
+          <div class="hint-bar" id="hintBar">
+            <span class="hint-dot" aria-hidden="true"></span>
+            <span id="hintText">把鼠标停在任意专业按钮上，这里会用大白话告诉你它是干嘛用的</span>
+          </div>
+        </section>
+
+        <!-- Everyday Basic Section -->
+        <section class="basic-section" aria-label="日常常用按钮区">
+          <div class="quick-strip">
+            <button type="button" class="key key-quick" data-token="(" title="左括号：把要先算的部分括起来">（</button>
+            <button type="button" class="key key-quick" data-token=")" title="右括号：和左括号配对使用">）</button>
+            <button type="button" class="key key-quick" data-action="ans" title="把上一次算出来的得数直接拿来接着算">上次结果</button>
+            <button type="button" class="key key-quick pro-toggle-key" id="proQuickToggleBtn" aria-expanded="false">专业键 ▾</button>
+          </div>
+
+          <div class="basic-grid">
+            <!-- Row 1 -->
+            <button type="button" class="key key-util key-clear" data-action="clear" title="全部清空重来（快捷键：退出键）">
+              <span class="key-main">清空</span>
+            </button>
+            <button type="button" class="key key-util" data-action="backspace" title="删掉最后按错的一位">
+              <span class="key-main">⌫</span>
+              <span class="key-sub">删一字</span>
+            </button>
+            <button type="button" class="key key-util" data-token="%" title="百分号：把前面的数变成百分之几（比如 50% 就是 0.5）">
+              <span class="key-main">%</span>
+              <span class="key-sub">百分号</span>
+            </button>
+            <button type="button" class="key key-op" data-token="÷" aria-label="除以">÷</button>
+
+            <!-- Row 2 -->
+            <button type="button" class="key key-num" data-token="7">7</button>
+            <button type="button" class="key key-num" data-token="8">8</button>
+            <button type="button" class="key key-num" data-token="9">9</button>
+            <button type="button" class="key key-op" data-token="×" aria-label="乘以">×</button>
+
+            <!-- Row 3 -->
+            <button type="button" class="key key-num" data-token="4">4</button>
+            <button type="button" class="key key-num" data-token="5">5</button>
+            <button type="button" class="key key-num" data-token="6">6</button>
+            <button type="button" class="key key-op" data-token="−" aria-label="减去">−</button>
+
+            <!-- Row 4 -->
+            <button type="button" class="key key-num" data-token="1">1</button>
+            <button type="button" class="key key-num" data-token="2">2</button>
+            <button type="button" class="key key-num" data-token="3">3</button>
+            <button type="button" class="key key-op" data-token="+" aria-label="加上">+</button>
+
+            <!-- Row 5 -->
+            <button type="button" class="key key-util" data-action="negate" title="切换正数和负数">
+              <span class="key-main">±</span>
+              <span class="key-sub">正负</span>
+            </button>
+            <button type="button" class="key key-num" data-token="0">0</button>
+            <button type="button" class="key key-num" data-token="." aria-label="小数点">.</button>
+            <button type="button" class="key key-eq" data-action="equals" aria-label="等于">=</button>
+          </div>
+        </section>
+      </div>
+
+      <p class="footer-note">支持电脑键盘直接输入数字、加减乘除、括号、回车算结果、退格删字</p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ================================================================
+      // 1. Safe Math Expression Engine (Zero eval, Plain-Chinese Errors)
+      // ================================================================
+      const FUNC_TOKENS = new Set([
+        'sin(', 'cos(', 'tan(',
+        'asin(', 'acos(', 'atan(',
+        'log(', 'ln(',
+        '√(', '∛(',
+        'abs(', '10^(', 'e^('
+      ]);
+
+      const BINARY_OPS = new Set(['+', '−', '×', '÷', '^', 'mod', 'ʸ√']);
+      const POSTFIX_OPS = new Set(['!', '%']);
+      const CONST_TOKENS = new Set(['π', 'e', 'Ans']);
+
+      function CalcError(message, code, extra) {
+        this.name = 'CalcError';
+        this.message = message;
+        this.code = code || 'GENERAL';
+        this.extra = extra || null;
+      }
+
+      function normalizeNumber(val) {
+        if (typeof val !== 'number' || Number.isNaN(val)) {
+          throw new CalcError('这个算式算不出有效数字，请检查一下输入', 'NAN');
+        }
+        if (!Number.isFinite(val)) {
+          throw new CalcError('算出来的数太大了，超出计算器能表示的范围啦', 'OVERFLOW');
+        }
+        if (Object.is(val, -0) || val === 0) return 0;
+        const cleaned = Number(val.toPrecision(14));
+        return Object.is(cleaned, -0) ? 0 : cleaned;
+      }
+
+      function formatNumber(val) {
+        if (val === 0) return '0';
+        const abs = Math.abs(val);
+        if (abs >= 1e12 || (abs > 0 && abs < 1e-7)) {
+          const expStr = val.toExponential(8).replace(/\.?0+e/, 'e');
+          const parts = expStr.split('e');
+          const mantissa = parts[0];
+          const exponent = parts[1].replace(/^\+/, '');
+          return mantissa + ' × 10^' + exponent;
+        }
+        const cleaned = Number(val.toPrecision(12));
+        return String(Object.is(cleaned, -0) ? 0 : cleaned);
+      }
+
+      function numberToTokens(val) {
+        const cleaned = normalizeNumber(val);
+        const abs = Math.abs(cleaned);
+        if (abs >= 1e12 || (abs > 0 && abs < 1e-7)) {
+          const expStr = cleaned.toExponential(10).replace(/\.?0+e/, 'e');
+          const [mantissa, expPart] = expStr.split('e');
+          const out = [];
+          for (const ch of mantissa) {
+            out.push(ch === '-' ? '−' : ch);
+          }
+          out.push('E');
+          const expClean = expPart.replace(/^\+/, '');
+          for (const ch of expClean) {
+            out.push(ch === '-' ? '−' : ch);
+          }
+          return out;
+        }
+        const s = String(Number(cleaned.toPrecision(12)));
+        const out = [];
+        for (const ch of s) {
+          out.push(ch === '-' ? '−' : ch);
+        }
+        return out;
+      }
+
+      function exactTrig(name, x, angleMode) {
+        if (angleMode === 'DEG') {
+          let deg = x % 360;
+          if (deg < 0) deg += 360;
+          const near = (target) => Math.abs(deg - target) < 1e-11 || Math.abs(deg - (target + 360)) < 1e-11;
+
+          if (name === 'sin') {
+            if (near(0) || near(180)) return 0;
+            if (near(90)) return 1;
+            if (near(270)) return -1;
+            if (near(30) || near(150)) return 0.5;
+            if (near(210) || near(330)) return -0.5;
+            return Math.sin((x * Math.PI) / 180);
+          }
+          if (name === 'cos') {
+            if (near(90) || near(270)) return 0;
+            if (near(0)) return 1;
+            if (near(180)) return -1;
+            if (near(60) || near(300)) return 0.5;
+            if (near(120) || near(240)) return -0.5;
+            return Math.cos((x * Math.PI) / 180);
+          }
+          if (name === 'tan') {
+            if (near(90) || near(270)) {
+              throw new CalcError('这个角度的正切会变成无穷大，算不出来哦', 'DOMAIN');
+            }
+            if (near(0) || near(180)) return 0;
+            if (near(45) || near(225)) return 1;
+            if (near(135) || near(315)) return -1;
+            return Math.tan((x * Math.PI) / 180);
+          }
+        } else {
+          const halfPiMult = x / (Math.PI / 2);
+          const nearestInt = Math.round(halfPiMult);
+          const isExactHalfPi = Math.abs(halfPiMult - nearestInt) < 1e-11;
+          const mod4 = ((nearestInt % 4) + 4) % 4;
+
+          if (name === 'sin') {
+            if (isExactHalfPi) {
+              if (mod4 === 0 || mod4 === 2) return 0;
+              if (mod4 === 1) return 1;
+              if (mod4 === 3) return -1;
+            }
+            return Math.sin(x);
+          }
+          if (name === 'cos') {
+            if (isExactHalfPi) {
+              if (mod4 === 1 || mod4 === 3) return 0;
+              if (mod4 === 0) return 1;
+              if (mod4 === 2) return -1;
+            }
+            return Math.cos(x);
+          }
+          if (name === 'tan') {
+            if (isExactHalfPi && (mod4 === 1 || mod4 === 3)) {
+              throw new CalcError('这个弧度的正切会变成无穷大，算不出来哦', 'DOMAIN');
+            }
+            if (isExactHalfPi && (mod4 === 0 || mod4 === 2)) return 0;
+            return Math.tan(x);
+          }
+        }
+        return 0;
+      }
+
+      function applyFunction(name, arg, angleMode) {
+        switch (name) {
+          case 'sin':
+          case 'cos':
+          case 'tan':
+            return normalizeNumber(exactTrig(name, arg, angleMode));
+          case 'asin': {
+            if (arg < -1 || arg > 1) {
+              throw new CalcError('反正弦里的数必须在 -1 到 1 之间哦', 'DOMAIN');
+            }
+            const rad = Math.asin(arg);
+            return normalizeNumber(angleMode === 'DEG' ? (rad * 180) / Math.PI : rad);
+          }
+          case 'acos': {
+            if (arg < -1 || arg > 1) {
+              throw new CalcError('反余弦里的数必须在 -1 到 1 之间哦', 'DOMAIN');
+            }
+            const rad = Math.acos(arg);
+            return normalizeNumber(angleMode === 'DEG' ? (rad * 180) / Math.PI : rad);
+          }
+          case 'atan': {
+            const rad = Math.atan(arg);
+            return normalizeNumber(angleMode === 'DEG' ? (rad * 180) / Math.PI : rad);
+          }
+          case 'log': {
+            if (arg <= 0) {
+              throw new CalcError('对数里的数字必须大于 0 哦', 'DOMAIN');
+            }
+            return normalizeNumber(Math.log10(arg));
+          }
+          case 'ln': {
+            if (arg <= 0) {
+              throw new CalcError('自然对数里的数字必须大于 0 哦', 'DOMAIN');
+            }
+            return normalizeNumber(Math.log(arg));
+          }
+          case '√': {
+            if (arg < 0) {
+              throw new CalcError('负数不能直接开平方根哦，请换一个大于等于 0 的数', 'DOMAIN');
+            }
+            return normalizeNumber(Math.sqrt(arg));
+          }
+          case '∛': {
+            return normalizeNumber(Math.cbrt(arg));
+          }
+          case 'abs': {
+            return normalizeNumber(Math.abs(arg));
+          }
+          case '10^': {
+            return normalizeNumber(Math.pow(10, arg));
+          }
+          case 'e^': {
+            return normalizeNumber(Math.exp(arg));
+          }
+          default:
+            throw new CalcError('遇到不认识的计算符号了', 'UNKNOWN');
+        }
+      }
+
+      function safePow(base, exp) {
+        if (base === 0 && exp < 0) {
+          throw new CalcError('0 不能算负次方哦（相当于除以 0）', 'DOMAIN');
+        }
+        if (base < 0 && !Number.isInteger(exp)) {
+          throw new CalcError('负数不能直接算小数次方哦', 'DOMAIN');
+        }
+        return normalizeNumber(Math.pow(base, exp));
+      }
+
+      function safeNthRoot(base, degree) {
+        if (degree === 0) {
+          throw new CalcError('开方的次数不能是 0 哦', 'DOMAIN');
+        }
+        if (base === 0 && degree < 0) {
+          throw new CalcError('0 不能算负次方根哦', 'DOMAIN');
+        }
+        if (base < 0) {
+          if (Number.isInteger(degree) && Math.abs(degree % 2) === 1) {
+            return normalizeNumber(-Math.pow(-base, 1 / degree));
+          }
+          throw new CalcError('负数不能开偶次方根哦，请换一个大于等于 0 的数', 'DOMAIN');
+        }
+        return normalizeNumber(Math.pow(base, 1 / degree));
+      }
+
+      function safeFactorial(n) {
+        if (n < 0 || !Number.isInteger(n)) {
+          throw new CalcError('连乘（阶乘）只能用来算 0 或正整数哦，比如 5!', 'DOMAIN');
+        }
+        if (n > 170) {
+          throw new CalcError('这个数连乘太大了，超出计算器范围（最大支持到 170!）', 'OVERFLOW');
+        }
+        let acc = 1;
+        for (let i = 2; i <= n; i++) {
+          acc *= i;
+        }
+        return normalizeNumber(acc);
+      }
+
+      function tokenize(rawTokens, lastAnswer) {
+        const lex = [];
+        let i = 0;
+
+        while (i < rawTokens.length) {
+          const tk = rawTokens[i];
+
+          // Number literal (digits, decimal point, optional E[+-]digits)
+          if (/^[0-9.]$/.test(tk)) {
+            let numStr = '';
+            let dotCount = 0;
+            while (i < rawTokens.length && /^[0-9.]$/.test(rawTokens[i])) {
+              if (rawTokens[i] === '.') dotCount++;
+              numStr += rawTokens[i];
+              i++;
+            }
+            if (dotCount > 1) {
+              throw new CalcError('同一个数字里不能有两个小数点哦', 'SYNTAX');
+            }
+            if (numStr === '.') {
+              throw new CalcError('小数点旁边少了数字哦', 'SYNTAX');
+            }
+            if (i < rawTokens.length && rawTokens[i] === 'E') {
+              numStr += 'e';
+              i++;
+              if (i < rawTokens.length && (rawTokens[i] === '+' || rawTokens[i] === '−')) {
+                numStr += rawTokens[i] === '−' ? '-' : '+';
+                i++;
+              }
+              let expDigits = '';
+              while (i < rawTokens.length && /^[0-9]$/.test(rawTokens[i])) {
+                expDigits += rawTokens[i];
+                i++;
+              }
+              if (expDigits.length === 0) {
+                throw new CalcError('天文数字后面还没输完指数哦，比如 3×10^8', 'SYNTAX');
+              }
+              numStr += expDigits;
+            }
+            const parsed = Number(numStr);
+            if (!Number.isFinite(parsed)) {
+              throw new CalcError('这个数字实在太大了，超出计算器范围啦', 'OVERFLOW');
+            }
+            lex.push({ type: 'NUMBER', value: parsed, isConst: false });
+            continue;
+          }
+
+          if (tk === 'E') {
+            throw new CalcError('“天文数”前面要先输一个数字哦，比如先按 3 再点天文数', 'SYNTAX');
+          }
+
+          if (tk === 'π') {
+            lex.push({ type: 'NUMBER', value: Math.PI, isConst: true });
+            i++;
+            continue;
+          }
+
+          if (tk === 'e') {
+            lex.push({ type: 'NUMBER', value: Math.E, isConst: true });
+            i++;
+            continue;
+          }
+
+          if (tk === 'Ans') {
+            lex.push({ type: 'NUMBER', value: lastAnswer, isConst: true });
+            i++;
+            continue;
+          }
+
+          if (FUNC_TOKENS.has(tk)) {
+            const fname = tk.slice(0, -1);
+            lex.push({ type: 'FUNC', value: fname });
+            lex.push({ type: 'LPAREN', value: '(' });
+            i++;
+            continue;
+          }
+
+          if (tk === '(') {
+            lex.push({ type: 'LPAREN', value: '(' });
+            i++;
+            continue;
+          }
+
+          if (tk === ')') {
+            lex.push({ type: 'RPAREN', value: ')' });
+            i++;
+            continue;
+          }
+
+          if (BINARY_OPS.has(tk)) {
+            lex.push({ type: 'OP', value: tk });
+            i++;
+            continue;
+          }
+
+          if (POSTFIX_OPS.has(tk)) {
+            lex.push({ type: 'POSTFIX', value: tk });
+            i++;
+            continue;
+          }
+
+          throw new CalcError('算式里出现了一个看不懂的符号，请删掉重按', 'SYNTAX');
+        }
+
+        // Insert implicit multiplication (e.g., 2π, 2(3+4), (2+3)(4+5), 3sin(30))
+        const withMul = [];
+        for (let k = 0; k < lex.length; k++) {
+          const curr = lex[k];
+          if (k > 0) {
+            const prev = lex[k - 1];
+            const prevEndsOperand =
+              prev.type === 'NUMBER' || prev.type === 'RPAREN' || prev.type === 'POSTFIX';
+            const currStartsOperand =
+              curr.type === 'LPAREN' || curr.type === 'FUNC' || curr.type === 'NUMBER';
+
+            if (prevEndsOperand && currStartsOperand) {
+              withMul.push({ type: 'OP', value: '×' });
+            }
+          }
+          withMul.push(curr);
+        }
+
+        return withMul;
+      }
+
+      function evaluateTokens(rawTokens, angleMode, lastAnswer) {
+        if (!rawTokens || rawTokens.length === 0) {
+          return 0;
+        }
+
+        // Quick balanced-parentheses precheck for crisp Chinese guidance
+        let openDepth = 0;
+        for (const tk of rawTokens) {
+          if (tk === '(' || FUNC_TOKENS.has(tk)) openDepth++;
+          else if (tk === ')') {
+            openDepth--;
+            if (openDepth < 0) {
+              throw new CalcError('多按了一个右括号 “)”，删掉它就能算啦', 'EXTRA_RPAREN');
+            }
+          }
+        }
+        if (openDepth > 0) {
+          throw new CalcError(
+            '还漏了 ' + openDepth + ' 个右括号 “)” 没补上哦',
+            'MISSING_RPAREN',
+            { missingCount: openDepth }
+          );
+        }
+
+        const tokens = tokenize(rawTokens, lastAnswer);
+        let pos = 0;
+
+        function peek() {
+          return tokens[pos] || null;
+        }
+
+        function consume() {
+          return tokens[pos++];
+        }
+
+        function parseAddSub() {
+          let left = parseMulDiv();
+          while (peek() && peek().type === 'OP' && (peek().value === '+' || peek().value === '−')) {
+            const op = consume().value;
+            const right = parseMulDiv();
+            left = normalizeNumber(op === '+' ? left + right : left - right);
+          }
+          return left;
+        }
+
+        function parseMulDiv() {
+          let left = parseUnary();
+          while (
+            peek() &&
+            peek().type === 'OP' &&
+            (peek().value === '×' || peek().value === '÷' || peek().value === 'mod')
+          ) {
+            const op = consume().value;
+            const right = parseUnary();
+            if (op === '×') {
+              left = normalizeNumber(left * right);
+            } else if (op === '÷') {
+              if (right === 0) {
+                throw new CalcError('不能除以 0 哦，请点退格改一下除数', 'DIV_ZERO');
+              }
+              left = normalizeNumber(left / right);
+            } else if (op === 'mod') {
+              if (right === 0) {
+                throw new CalcError('求余数时，除数不能是 0 哦', 'DIV_ZERO');
+              }
+              left = normalizeNumber(left % right);
+            }
+          }
+          return left;
+        }
+
+        function parseUnary() {
+          if (peek() && peek().type === 'OP' && (peek().value === '+' || peek().value === '−')) {
+            const op = consume().value;
+            const val = parseUnary();
+            return normalizeNumber(op === '−' ? -val : val);
+          }
+          return parsePower();
+        }
+
+        function parsePower() {
+          const left = parsePostfix();
+          if (peek() && peek().type === 'OP' && (peek().value === '^' || peek().value === 'ʸ√')) {
+            const op = consume().value;
+            const right = parseUnary();
+            if (op === '^') return safePow(left, right);
+            return safeNthRoot(left, right);
+          }
+          return left;
+        }
+
+        function parsePostfix() {
+          let val = parsePrimary();
+          while (peek() && peek().type === 'POSTFIX') {
+            const op = consume().value;
+            if (op === '!') {
+              val = safeFactorial(val);
+            } else if (op === '%') {
+              val = normalizeNumber(val / 100);
+            }
+          }
+          return val;
+        }
+
+        function parsePrimary() {
+          const tk = peek();
+          if (!tk) {
+            throw new CalcError('算式还没输完呢，末尾少了一个数字', 'INCOMPLETE');
+          }
+
+          if (tk.type === 'NUMBER') {
+            consume();
+            return tk.value;
+          }
+
+          if (tk.type === 'LPAREN') {
+            consume();
+            if (peek() && peek().type === 'RPAREN') {
+              throw new CalcError('括号里面还是空的，填个数字进去再算吧', 'EMPTY_PAREN');
+            }
+            const inner = parseAddSub();
+            if (!peek() || peek().type !== 'RPAREN') {
+              throw new CalcError('括号没有配对好，检查一下括号哦', 'MISSING_RPAREN');
+            }
+            consume();
+            return inner;
+          }
+
+          if (tk.type === 'FUNC') {
+            const fname = consume().value;
+            consume(); // '('
+            if (peek() && peek().type === 'RPAREN') {
+              throw new CalcError('括号里面还是空的，填个数字进去再算吧', 'EMPTY_PAREN');
+            }
+            const arg = parseAddSub();
+            if (!peek() || peek().type !== 'RPAREN') {
+              throw new CalcError('括号没有配对好，检查一下括号哦', 'MISSING_RPAREN');
+            }
+            consume();
+            return applyFunction(fname, arg, angleMode);
+          }
+
+          if (tk.type === 'OP' || tk.type === 'POSTFIX') {
+            throw new CalcError('符号放的位置不对哦，请检查是不是多按了一个符号', 'SYNTAX');
+          }
+
+          throw new CalcError('这里好像按错了，删掉一位重新试试吧', 'SYNTAX');
+        }
+
+        const result = parseAddSub();
+        if (pos < tokens.length) {
+          throw new CalcError('算式后面好像多了多余的符号，检查一下再算吧', 'SYNTAX');
+        }
+        return normalizeNumber(result);
+      }
+
+      // Expose pure math engine for automated verification if needed
+      window.__CALC_ENGINE__ = {
+        evaluateTokens,
+        formatNumber,
+        numberToTokens,
+      };
+
+      // ================================================================
+      // 2. Application State
+      // ================================================================
+      const STORAGE_KEY = 'dark_sci_calc_history_v1';
+
+      const state = {
+        exprTokens: [],
+        lastResultTokens: null,
+        lastExprTokens: null,
+        displayResult: '0',
+        isPreview: false,
+        justEvaluated: false,
+        lastAnswer: 0,
+        angleMode: 'DEG', // 'DEG' or 'RAD'
+        shiftActive: false,
+        proOpen: false,
+        historyOpen: false,
+        memory: 0,
+        hasMemory: false,
+        history: loadHistory(),
+        pendingMissingParens: 0,
+      };
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.slice(0, 50) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history.slice(0, 50)));
+        } catch (_) {
+          // Ignore storage quota / sandbox errors gracefully
+        }
+      }
+
+      // ================================================================
+      // 3. DOM Elements
+      // ================================================================
+      const appShell = document.getElementById('appShell');
+      const exprDisplay = document.getElementById('exprDisplay');
+      const resultDisplay = document.getElementById('resultDisplay');
+      const errorBanner = document.getElementById('errorBanner');
+      const errorText = document.getElementById('errorText');
+      const errorFixBtn = document.getElementById('errorFixBtn');
+      const angleModeBtn = document.getElementById('angleModeBtn');
+      const angleModeText = document.getElementById('angleModeText');
+      const memoryBadge = document.getElementById('memoryBadge');
+      const memoryBadgeText = document.getElementById('memoryBadgeText');
+      const copyResultBtn = document.getElementById('copyResultBtn');
+      const historyToggleBtn = document.getElementById('historyToggleBtn');
+      const historyDrawer = document.getElementById('historyDrawer');
+      const historyCount = document.getElementById('historyCount');
+      const historyList = document.getElementById('historyList');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+      const proHeaderToggleBtn = document.getElementById('proHeaderToggleBtn');
+      const proHeaderToggleLabel = document.getElementById('proHeaderToggleLabel');
+      const proQuickToggleBtn = document.getElementById('proQuickToggleBtn');
+      const shiftToggleBtn = document.getElementById('shiftToggleBtn');
+      const shiftStatusNote = document.getElementById('shiftStatusNote');
+      const hintText = document.getElementById('hintText');
+      const proGrid = document.getElementById('proGrid');
+
+      const DEFAULT_HINT = '把鼠标停在任意专业按钮上，这里会用大白话告诉你它是干嘛用的';
+
+      // Dual-mode scientific button definitions
+      const SHIFT_LABEL_MAP = {
+        sin: { normal: ['sin', '正弦'], shifted: ['sin⁻¹', '反正弦'] },
+        cos: { normal: ['cos', '余弦'], shifted: ['cos⁻¹', '反余弦'] },
+        tan: { normal: ['tan', '正切'], shifted: ['tan⁻¹', '反正切'] },
+        sq: { normal: ['x²', '平方'], shifted: ['x³', '立方'] },
+        pow: { normal: ['xʸ', '几次方'], shifted: ['ʸ√x', '开几方'] },
+        sqrt: { normal: ['√', '开根号'], shifted: ['∛', '开立方'] },
+        log: { normal: ['log', '十底对数'], shifted: ['10ˣ', '10的次方'] },
+        ln: { normal: ['ln', '自然对数'], shifted: ['eˣ', '自然次方'] },
+      };
+
+      // ================================================================
+      // 4. Rendering Helpers
+      // ================================================================
+      function tokenToDisplayHtml(tk) {
+        if (tk === 'E') return '<span class="expr-exp-tag">×10^</span>';
+        if (tk === 'mod') return ' 余数 ';
+        if (tk === 'ʸ√') return ' 开方 ';
+        if (tk === 'asin(') return 'sin⁻¹(';
+        if (tk === 'acos(') return 'cos⁻¹(';
+        if (tk === 'atan(') return 'tan⁻¹(';
+        if (tk === 'abs(') return '去负号(';
+        if (tk === 'Ans') return '上次结果';
+        if (tk === '+' || tk === '−' || tk === '×' || tk === '÷') {
+          return ' ' + tk + ' ';
+        }
+        return tk;
+      }
+
+      function tokensToPlainText(tokens) {
+        return tokens
+          .map((tk) => {
+            if (tk === 'E') return '×10^';
+            if (tk === 'mod') return ' 余数 ';
+            if (tk === 'ʸ√') return ' 开方 ';
+            if (tk === 'asin(') return 'sin⁻¹(';
+            if (tk === 'acos(') return 'cos⁻¹(';
+            if (tk === 'atan(') return 'tan⁻¹(';
+            if (tk === 'abs(') return '去负号(';
+            if (tk === 'Ans') return '上次结果';
+            if (tk === '+' || tk === '−' || tk === '×' || tk === '÷') return ' ' + tk + ' ';
+            return tk;
+          })
+          .join('');
+      }
+
+      function clearError() {
+        errorBanner.classList.remove('visible');
+        errorText.textContent = '';
+        errorFixBtn.style.display = 'none';
+        state.pendingMissingParens = 0;
+      }
+
+      function showError(message, missingCount) {
+        errorText.textContent = message;
+        if (missingCount && missingCount > 0) {
+          state.pendingMissingParens = missingCount;
+          errorFixBtn.style.display = 'inline-block';
+        } else {
+          state.pendingMissingParens = 0;
+          errorFixBtn.style.display = 'none';
+        }
+        errorBanner.classList.add('visible');
+      }
+
+      function updateLivePreview() {
+        if (state.justEvaluated) return;
+        if (state.exprTokens.length === 0) {
+          state.displayResult = '0';
+          state.isPreview = false;
+          return;
+        }
+        try {
+          const val = evaluateTokens(state.exprTokens, state.angleMode, state.lastAnswer);
+          state.displayResult = formatNumber(val);
+          state.isPreview = true;
+        } catch (_) {
+          // While user is mid-typing an incomplete formula, stay quiet and keep previous preview clean
+          const hasOnlyDigits = state.exprTokens.every((t) => /^[0-9.−]$/.test(t));
+          if (hasOnlyDigits) {
+            state.displayResult = state.exprTokens.join('');
+            state.isPreview = false;
+          } else {
+            state.displayResult = '...';
+            state.isPreview = true;
+          }
+        }
+      }
+
+      function renderDisplay() {
+        if (state.justEvaluated && state.lastExprTokens) {
+          exprDisplay.innerHTML = state.lastExprTokens.map(tokenToDisplayHtml).join('') + ' =';
+        } else if (state.exprTokens.length > 0) {
+          exprDisplay.innerHTML = state.exprTokens.map(tokenToDisplayHtml).join('');
+        } else {
+          exprDisplay.innerHTML = '&nbsp;';
+        }
+
+        resultDisplay.textContent = state.displayResult;
+        resultDisplay.classList.toggle('is-preview', state.isPreview);
+
+        // Auto-scroll expression & result to the right end
+        exprDisplay.scrollLeft = exprDisplay.scrollWidth;
+        resultDisplay.scrollLeft = resultDisplay.scrollWidth;
+
+        // Angle badge
+        if (state.angleMode === 'DEG') {
+          angleModeText.textContent = '角度：度（量角器）';
+          angleModeBtn.classList.remove('rad-mode');
+        } else {
+          angleModeText.textContent = '角度：弧度（圆周）';
+          angleModeBtn.classList.add('rad-mode');
+        }
+
+        // Memory badge
+        if (state.hasMemory) {
+          memoryBadgeText.textContent = '草稿：' + formatNumber(state.memory);
+          memoryBadge.classList.add('visible');
+        } else {
+          memoryBadge.classList.remove('visible');
+        }
+      }
+
+      function renderShiftButtons() {
+        shiftToggleBtn.classList.toggle('shift-active', state.shiftActive);
+        shiftStatusNote.textContent = state.shiftActive
+          ? '反算档已开启（再点“反算”切回正算）'
+          : '正算档（点左上角“反算”可切换）';
+
+        proGrid.querySelectorAll('[data-shift-sci]').forEach((btn) => {
+          const baseKey = btn.getAttribute('data-sci');
+          const pair = SHIFT_LABEL_MAP[baseKey];
+          if (!pair) return;
+          const labels = state.shiftActive ? pair.shifted : pair.normal;
+          btn.querySelector('.key-main').textContent = labels[0];
+          btn.querySelector('.key-sub').textContent = labels[1];
+        });
+      }
+
+      function renderDrawers() {
+        appShell.classList.toggle('pro-open', state.proOpen);
+        proHeaderToggleBtn.classList.toggle('active', state.proOpen);
+        proHeaderToggleBtn.setAttribute('aria-expanded', String(state.proOpen));
+        proHeaderToggleLabel.textContent = state.proOpen ? '收起专业键' : '展开专业键';
+
+        proQuickToggleBtn.classList.toggle('open', state.proOpen);
+        proQuickToggleBtn.setAttribute('aria-expanded', String(state.proOpen));
+        proQuickToggleBtn.textContent = state.proOpen ? '收起 ▴' : '专业键 ▾';
+
+        historyDrawer.classList.toggle('open', state.historyOpen);
+        historyToggleBtn.classList.toggle('active', state.historyOpen);
+        historyToggleBtn.setAttribute('aria-expanded', String(state.historyOpen));
+      }
+
+      function renderHistory() {
+        historyCount.textContent = String(state.history.length);
+        if (state.history.length === 0) {
+          historyList.innerHTML =
+            '<div class="history-empty">还没有算过题目，算完的每一笔都会记在这里</div>';
+          return;
+        }
+
+        historyList.innerHTML = '';
+        state.history.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'history-item';
+          row.setAttribute('role', 'button');
+          row.setAttribute('tabindex', '0');
+          row.title = '点一下把得数拿来接着算';
+
+          const main = document.createElement('div');
+          main.className = 'history-main';
+
+          const exprEl = document.createElement('div');
+          exprEl.className = 'history-expr';
+          exprEl.textContent = item.exprText + (item.angleTag ? '  [' + item.angleTag + ']' : '');
+
+          const resEl = document.createElement('div');
+          resEl.className = 'history-res';
+          resEl.textContent = '= ' + item.resultText;
+
+          main.appendChild(exprEl);
+          main.appendChild(resEl);
+
+          const actions = document.createElement('div');
+          actions.className = 'history-item-actions';
+
+          const reuseFormulaBtn = document.createElement('button');
+          reuseFormulaBtn.type = 'button';
+          reuseFormulaBtn.className = 'history-tag-btn';
+          reuseFormulaBtn.textContent = '改算式';
+          reuseFormulaBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            clearError();
+            state.exprTokens = item.tokens.slice();
+            state.justEvaluated = false;
+            state.lastExprTokens = null;
+            updateLivePreview();
+            renderDisplay();
+          });
+
+          actions.appendChild(reuseFormulaBtn);
+          row.appendChild(main);
+          row.appendChild(actions);
+
+          const useResult = () => {
+            clearError();
+            insertNumericValue(item.resultValue);
+          };
+
+          row.addEventListener('click', useResult);
+          row.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              useResult();
+            }
+          });
+
+          historyList.appendChild(row);
+        });
+      }
+
+      // ================================================================
+      // 5. Input Handlers
+      // ================================================================
+      function lastAnswerSeedTokens(wrapIfNegative) {
+        const base = numberToTokens(state.lastAnswer);
+        if (wrapIfNegative && state.lastAnswer < 0) {
+          return ['(', ...base, ')'];
+        }
+        return base;
+      }
+
+      function insertNumericValue(numVal) {
+        const numTokens = numberToTokens(numVal);
+        if (state.justEvaluated) {
+          state.exprTokens = numTokens;
+          state.justEvaluated = false;
+          state.lastExprTokens = null;
+        } else {
+          const last = state.exprTokens[state.exprTokens.length - 1];
+          if (last && (/^[0-9.]$/.test(last) || CONST_TOKENS.has(last) || last === ')')) {
+            state.exprTokens.push('×');
+          }
+          if (numVal < 0 && last && BINARY_OPS.has(last)) {
+            state.exprTokens.push('(', ...numTokens, ')');
+          } else {
+            state.exprTokens.push(...numTokens);
+          }
+        }
+        updateLivePreview();
+        renderDisplay();
+      }
+
+      function pushToken(tk) {
+        clearError();
+
+        // Smart continuation right after '='
+        if (state.justEvaluated) {
+          const isContinuation = BINARY_OPS.has(tk) || POSTFIX_OPS.has(tk) || tk === 'E';
+          if (isContinuation) {
+            const needsWrap = tk === '^' || tk === 'ʸ√' || tk === '!';
+            state.exprTokens = lastAnswerSeedTokens(needsWrap);
+          } else {
+            state.exprTokens = [];
+          }
+          state.justEvaluated = false;
+          state.lastExprTokens = null;
+        }
+
+        const tokens = state.exprTokens;
+        const last = tokens[tokens.length - 1];
+
+        // Prevent duplicate decimal in same number segment
+        if (tk === '.') {
+          let k = tokens.length - 1;
+          while (k >= 0 && /^[0-9.]$/.test(tokens[k])) {
+            if (tokens[k] === '.') return;
+            k--;
+          }
+          if (!last || !/^[0-9]$/.test(last)) {
+            tokens.push('0');
+          }
+          tokens.push('.');
+          updateLivePreview();
+          renderDisplay();
+          return;
+        }
+
+        // Prevent consecutive binary operators (allow replacing operator, except unary minus after ×/÷/^/E/()
+        if (BINARY_OPS.has(tk)) {
+          if (tokens.length === 0) {
+            if (tk === '−') {
+              tokens.push('−');
+              updateLivePreview();
+              renderDisplay();
+            } else {
+              tokens.push('0', tk);
+              updateLivePreview();
+              renderDisplay();
+            }
+            return;
+          }
+          if (last === 'E') {
+            if (tk === '−' || tk === '+') {
+              tokens.push(tk);
+              updateLivePreview();
+              renderDisplay();
+            }
+            return;
+          }
+          if (BINARY_OPS.has(last)) {
+            if (tk === '−' && (last === '×' || last === '÷' || last === '^' || last === 'mod' || last === 'ʸ√')) {
+              tokens.push('−');
+            } else {
+              tokens[tokens.length - 1] = tk;
+            }
+            updateLivePreview();
+            renderDisplay();
+            return;
+          }
+          if ((last === '(' || FUNC_TOKENS.has(last)) && tk !== '−') {
+            return;
+          }
+        }
+
+        // Prevent starting with scientific E without number before it
+        if (tk === 'E') {
+          if (!last || !/^[0-9]$/.test(last)) {
+            showError('“天文数”前面要先输一个数字哦，比如先按 3 再点天文数');
+            return;
+          }
+          // Disallow double E in same number
+          let k = tokens.length - 1;
+          while (k >= 0 && (/^[0-9.E]$/.test(tokens[k]) || (k > 0 && tokens[k - 1] === 'E' && (tokens[k] === '+' || tokens[k] === '−')))) {
+            if (tokens[k] === 'E') return;
+            k--;
+          }
+        }
+
+        tokens.push(tk);
+        updateLivePreview();
+        renderDisplay();
+      }
+
+      function handleSciAction(sciKey) {
+        clearError();
+        switch (sciKey) {
+          case 'sin': pushToken('sin('); break;
+          case 'cos': pushToken('cos('); break;
+          case 'tan': pushToken('tan('); break;
+          case 'asin': pushToken('asin('); break;
+          case 'acos': pushToken('acos('); break;
+          case 'atan': pushToken('atan('); break;
+          case 'log': pushToken('log('); break;
+          case 'ln': pushToken('ln('); break;
+          case 'pow10': pushToken('10^('); break;
+          case 'exp': pushToken('e^('); break;
+          case 'sqrt': pushToken('√('); break;
+          case 'cbrt': pushToken('∛('); break;
+          case 'abs': pushToken('abs('); break;
+          case 'pi': pushToken('π'); break;
+          case 'euler': pushToken('e'); break;
+          case 'fact': pushToken('!'); break;
+          case 'mod': pushToken('mod'); break;
+          case 'pow': pushToken('^'); break;
+          case 'nthroot': pushToken('ʸ√'); break;
+          case 'sciexp': pushToken('E'); break;
+          case 'sq': {
+            if (state.justEvaluated) {
+              state.exprTokens = lastAnswerSeedTokens(true);
+              state.justEvaluated = false;
+              state.lastExprTokens = null;
+            }
+            if (state.exprTokens.length === 0) {
+              showError('请先输入一个数字，再按“平方”哦');
+              return;
+            }
+            state.exprTokens.push('^', '2');
+            updateLivePreview();
+            renderDisplay();
+            break;
+          }
+          case 'cube': {
+            if (state.justEvaluated) {
+              state.exprTokens = lastAnswerSeedTokens(true);
+              state.justEvaluated = false;
+              state.lastExprTokens = null;
+            }
+            if (state.exprTokens.length === 0) {
+              showError('请先输入一个数字，再按“立方”哦');
+              return;
+            }
+            state.exprTokens.push('^', '3');
+            updateLivePreview();
+            renderDisplay();
+            break;
+          }
+          case 'inv': {
+            if (state.justEvaluated) {
+              const ansTokens = numberToTokens(state.lastAnswer);
+              state.exprTokens = ['1', '÷', '(', ...ansTokens, ')'];
+              state.justEvaluated = false;
+              state.lastExprTokens = null;
+              updateLivePreview();
+              renderDisplay();
+              return;
+            }
+            const tks = state.exprTokens;
+            if (tks.length === 0) {
+              state.exprTokens = ['1', '÷', '('];
+            } else {
+              const last = tks[tks.length - 1];
+              if (/^[0-9.]$/.test(last) || CONST_TOKENS.has(last)) {
+                // Wrap trailing number segment in 1÷(...)
+                let start = tks.length - 1;
+                if (/^[0-9.]$/.test(last)) {
+                  while (start > 0 && /^[0-9.]$/.test(tks[start - 1])) {
+                    start--;
+                  }
+                }
+                const segment = tks.slice(start);
+                state.exprTokens = [...tks.slice(0, start), '1', '÷', '(', ...segment, ')'];
+              } else {
+                state.exprTokens.push('1', '÷', '(');
+              }
+            }
+            updateLivePreview();
+            renderDisplay();
+            break;
+          }
+        }
+      }
+
+      function handleNegate() {
+        clearError();
+        if (state.justEvaluated) {
+          const flipped = normalizeNumber(-state.lastAnswer);
+          state.lastAnswer = flipped;
+          state.exprTokens = numberToTokens(flipped);
+          state.justEvaluated = false;
+          state.lastExprTokens = null;
+          updateLivePreview();
+          renderDisplay();
+          return;
+        }
+
+        const tks = state.exprTokens;
+        if (tks.length === 0) {
+          tks.push('−');
+        } else {
+          // Find trailing number segment
+          let start = tks.length;
+          while (start > 0 && /^[0-9.]$/.test(tks[start - 1])) {
+            start--;
+          }
+          if (start < tks.length) {
+            // Check if already negated with unary '−'
+            if (
+              start > 0 &&
+              tks[start - 1] === '−' &&
+              (start === 1 || BINARY_OPS.has(tks[start - 2]) || tks[start - 2] === '(' || FUNC_TOKENS.has(tks[start - 2]) || tks[start - 2] === 'E')
+            ) {
+              tks.splice(start - 1, 1);
+            } else {
+              tks.splice(start, 0, '−');
+            }
+          } else if (tks[tks.length - 1] === '−') {
+            tks.pop();
+          } else {
+            tks.push('−');
+          }
+        }
+        updateLivePreview();
+        renderDisplay();
+      }
+
+      function handleBackspace() {
+        clearError();
+        if (state.justEvaluated && state.lastExprTokens) {
+          // Step back into editing the previous expression instead of wiping it!
+          state.exprTokens = state.lastExprTokens.slice();
+          state.justEvaluated = false;
+          state.lastExprTokens = null;
+          updateLivePreview();
+          renderDisplay();
+          return;
+        }
+        if (state.exprTokens.length > 0) {
+          state.exprTokens.pop();
+        }
+        updateLivePreview();
+        renderDisplay();
+      }
+
+      function handleClear() {
+        clearError();
+        state.exprTokens = [];
+        state.lastExprTokens = null;
+        state.displayResult = '0';
+        state.isPreview = false;
+        state.justEvaluated = false;
+        renderDisplay();
+      }
+
+      function handleEquals() {
+        clearError();
+        if (state.exprTokens.length === 0) {
+          return;
+        }
+        try {
+          const val = evaluateTokens(state.exprTokens, state.angleMode, state.lastAnswer);
+          const formatted = formatNumber(val);
+          const usesTrig = state.exprTokens.some((t) =>
+            ['sin(', 'cos(', 'tan(', 'asin(', 'acos(', 'atan('].includes(t)
+          );
+
+          state.history.unshift({
+            exprText: tokensToPlainText(state.exprTokens),
+            tokens: state.exprTokens.slice(),
+            resultText: formatted,
+            resultValue: val,
+            angleTag: usesTrig ? (state.angleMode === 'DEG' ? '度' : '弧度') : '',
+          });
+          if (state.history.length > 50) state.history.pop();
+          saveHistory();
+
+          state.lastExprTokens = state.exprTokens.slice();
+          state.lastAnswer = val;
+          state.displayResult = formatted;
+          state.isPreview = false;
+          state.justEvaluated = true;
+
+          renderDisplay();
+          renderHistory();
+        } catch (err) {
+          if (err && err.name === 'CalcError') {
+            showError(err.message, err.extra && err.extra.missingCount);
+          } else {
+            showError('这道算式好像哪里按错了，检查一下再试试吧');
+          }
+        }
+      }
+
+      function getCurrentNumericValueForMemory() {
+        if (state.justEvaluated) return state.lastAnswer;
+        if (state.exprTokens.length === 0) return 0;
+        return evaluateTokens(state.exprTokens, state.angleMode, state.lastAnswer);
+      }
+
+      function handleMemory(action) {
+        clearError();
+        try {
+          if (action === 'mc') {
+            state.memory = 0;
+            state.hasMemory = false;
+            hintText.textContent = '草稿纸里存的数已经清空啦';
+            renderDisplay();
+            return;
+          }
+          if (action === 'mr') {
+            if (!state.hasMemory) {
+              hintText.textContent = '草稿纸现在是空的，先点 “MS 存草稿” 存一个数吧';
+              return;
+            }
+            insertNumericValue(state.memory);
+            hintText.textContent = '已从草稿纸取出 ' + formatNumber(state.memory);
+            return;
+          }
+          const current = getCurrentNumericValueForMemory();
+          if (action === 'ms') {
+            state.memory = normalizeNumber(current);
+            state.hasMemory = true;
+            hintText.textContent = '已把 ' + formatNumber(state.memory) + ' 存进草稿纸';
+          } else if (action === 'mplus') {
+            state.memory = normalizeNumber(state.memory + current);
+            state.hasMemory = true;
+            hintText.textContent = '草稿纸加上后，现在存着 ' + formatNumber(state.memory);
+          } else if (action === 'mminus') {
+            state.memory = normalizeNumber(state.memory - current);
+            state.hasMemory = true;
+            hintText.textContent = '草稿纸减去后，现在存着 ' + formatNumber(state.memory);
+          }
+          renderDisplay();
+        } catch (err) {
+          showError('请先算完当前算式，再存入草稿纸哦');
+        }
+      }
+
+      function toggleProDrawer() {
+        state.proOpen = !state.proOpen;
+        renderDrawers();
+      }
+
+      function toggleHistoryDrawer() {
+        state.historyOpen = !state.historyOpen;
+        renderDrawers();
+      }
+
+      function toggleAngleMode() {
+        state.angleMode = state.angleMode === 'DEG' ? 'RAD' : 'DEG';
+        if (!state.justEvaluated) {
+          updateLivePreview();
+        }
+        renderDisplay();
+      }
+
+      // ================================================================
+      // 6. Event Listeners
+      // ================================================================
+      document.querySelectorAll('[data-token]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          pushToken(btn.getAttribute('data-token'));
+        });
+      });
+
+      document.querySelectorAll('[data-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-action');
+          if (action === 'clear') handleClear();
+          else if (action === 'backspace') handleBackspace();
+          else if (action === 'negate') handleNegate();
+          else if (action === 'equals') handleEquals();
+          else if (action === 'ans') pushToken('Ans');
+          else if (action === 'shift') {
+            state.shiftActive = !state.shiftActive;
+            renderShiftButtons();
+          } else if (['mc', 'mr', 'mplus', 'mminus', 'ms'].includes(action)) {
+            handleMemory(action);
+          }
+        });
+      });
+
+      proGrid.querySelectorAll('[data-sci]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const shiftKey = btn.getAttribute('data-shift-sci');
+          const keyToUse = state.shiftActive && shiftKey ? shiftKey : btn.getAttribute('data-sci');
+          handleSciAction(keyToUse);
+        });
+      });
+
+      // Plain-Chinese hover / focus hint bar for all pro & memory buttons
+      document.querySelectorAll('[data-hint]').forEach((btn) => {
+        const showHint = () => {
+          const shiftHint = btn.getAttribute('data-shift-hint');
+          hintText.textContent =
+            state.shiftActive && shiftHint ? shiftHint : btn.getAttribute('data-hint');
+        };
+        btn.addEventListener('mouseenter', showHint);
+        btn.addEventListener('focus', showHint);
+      });
+
+      document.getElementById('proDrawer').addEventListener('mouseleave', () => {
+        hintText.textContent = DEFAULT_HINT;
+      });
+
+      proHeaderToggleBtn.addEventListener('click', toggleProDrawer);
+      proQuickToggleBtn.addEventListener('click', toggleProDrawer);
+      historyToggleBtn.addEventListener('click', toggleHistoryDrawer);
+      angleModeBtn.addEventListener('click', toggleAngleMode);
+
+      memoryBadge.addEventListener('click', () => {
+        handleMemory('mr');
+      });
+
+      clearHistoryBtn.addEventListener('click', () => {
+        state.history = [];
+        saveHistory();
+        renderHistory();
+      });
+
+      errorFixBtn.addEventListener('click', () => {
+        if (state.pendingMissingParens > 0) {
+          for (let i = 0; i < state.pendingMissingParens; i++) {
+            state.exprTokens.push(')');
+          }
+          handleEquals();
+        }
+      });
+
+      copyResultBtn.addEventListener('click', () => {
+        const textToCopy = state.displayResult === '...' ? '' : state.displayResult;
+        if (!textToCopy) return;
+        const done = () => {
+          copyResultBtn.textContent = '已复制';
+          setTimeout(() => {
+            copyResultBtn.textContent = '复制得数';
+          }, 1300);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(textToCopy).then(done).catch(done);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = textToCopy;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          document.body.removeChild(ta);
+          done();
+        }
+      });
+
+      // Desktop keyboard support
+      document.addEventListener('keydown', (ev) => {
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        const k = ev.key;
+
+        if (/^[0-9.]$/.test(k)) {
+          ev.preventDefault();
+          pushToken(k);
+        } else if (k === '+') {
+          ev.preventDefault();
+          pushToken('+');
+        } else if (k === '-') {
+          ev.preventDefault();
+          pushToken('−');
+        } else if (k === '*') {
+          ev.preventDefault();
+          pushToken('×');
+        } else if (k === '/') {
+          ev.preventDefault();
+          pushToken('÷');
+        } else if (k === '(' || k === ')' || k === '^' || k === '%' || k === '!') {
+          ev.preventDefault();
+          pushToken(k);
+        } else if (k === 'Enter' || k === '=') {
+          ev.preventDefault();
+          handleEquals();
+        } else if (k === 'Backspace') {
+          ev.preventDefault();
+          handleBackspace();
+        } else if (k === 'Escape') {
+          ev.preventDefault();
+          handleClear();
+        }
+      });
+
+      // Initial render
+      renderDrawers();
+      renderShiftButtons();
+      renderDisplay();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
