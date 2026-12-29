@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d222c"/>
+      <stop offset="100%" stop-color="#0f1218"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f6c968"/>
+      <stop offset="100%" stop-color="#d49123"/>
+    </linearGradient>
+  </defs>
+  <!-- Full bleed dark charcoal background for maskable icon safety -->
+  <rect width="512" height="512" fill="url(#bgGrad)"/>
+  <!-- Calculator inner frame -->
+  <rect x="64" y="54" width="384" height="404" rx="58" fill="#171b23" stroke="#2d3545" stroke-width="6"/>
+  <!-- Recessed display bezel -->
+  <rect x="104" y="94" width="304" height="94" rx="22" fill="#0d1016" stroke="#252c3a" stroke-width="4"/>
+  <!-- Subtle gold indicator dot + formula bar in display -->
+  <circle cx="136" cy="126" r="8" fill="#f0b94d"/>
+  <rect x="256" y="138" width="124" height="22" rx="11" fill="#e9eef7" opacity="0.92"/>
+  <rect x="306" y="112" width="74" height="12" rx="6" fill="#7c889e" opacity="0.75"/>
+  <!-- 2x2 iconic calculator keys -->
+  <!-- Top-left: Plus -->
+  <rect x="104" y="216" width="138" height="96" rx="24" fill="#252b37" stroke="#343d4f" stroke-width="3"/>
+  <rect x="148" y="258" width="50" height="12" rx="6" fill="#eef2f8"/>
+  <rect x="167" y="239" width="12" height="50" rx="6" fill="#eef2f8"/>
+  <!-- Top-right: Minus -->
+  <rect x="270" y="216" width="138" height="96" rx="24" fill="#252b37" stroke="#343d4f" stroke-width="3"/>
+  <rect x="314" y="258" width="50" height="12" rx="6" fill="#f3c465"/>
+  <!-- Bottom-left: Multiply -->
+  <rect x="104" y="334" width="138" height="96" rx="24" fill="#252b37" stroke="#343d4f" stroke-width="3"/>
+  <g transform="translate(173 382) rotate(45)">
+    <rect x="-25" y="-6" width="50" height="12" rx="6" fill="#eef2f8"/>
+    <rect x="-6" y="-25" width="12" height="50" rx="6" fill="#eef2f8"/>
+  </g>
+  <!-- Bottom-right: Warm Gold Equals -->
+  <rect x="270" y="334" width="138" height="96" rx="24" fill="url(#goldGrad)" stroke="#fad88b" stroke-width="3"/>
+  <rect x="312" y="366" width="54" height="12" rx="6" fill="#17130b"/>
+  <rect x="312" y="390" width="54" height="12" rx="6" fill="#17130b"/>
+</svg>

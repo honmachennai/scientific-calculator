@@ -2,8 +2,19 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>科学计算器</title>
+  <!-- PWA-META-START -->
+  <meta name="theme-color" content="#0e1014" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="科学计算器" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <!-- PWA-META-END -->
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -23,7 +34,7 @@
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: 20px 14px 32px;
+      padding: max(20px, env(safe-area-inset-top)) 14px max(32px, env(safe-area-inset-bottom));
       background-color: #0e1014;
       color: #f3f5f9;
     }
@@ -789,6 +800,9 @@
           <span class="brand-title">科学计算器</span>
         </div>
         <div class="top-actions">
+          <button type="button" class="pill-btn" id="installAppBtn" style="display:none;">
+            <span>装到桌面</span>
+          </button>
           <button type="button" class="pill-btn" id="historyToggleBtn" aria-expanded="false">
             <span>历史小票</span>
             <span class="badge-count" id="historyCount">0</span>
@@ -2366,5 +2380,37 @@
       renderHistory();
     })();
   </script>
+  <!-- PWA-SW-START -->
+  <script>
+    (function () {
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+      var deferredPrompt = null;
+      var installBtn = document.getElementById('installAppBtn');
+      window.addEventListener('beforeinstallprompt', function (ev) {
+        ev.preventDefault();
+        deferredPrompt = ev;
+        if (installBtn) installBtn.style.display = 'inline-flex';
+      });
+      if (installBtn) {
+        installBtn.addEventListener('click', function () {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.catch(function () {}).finally(function () {
+            deferredPrompt = null;
+            installBtn.style.display = 'none';
+          });
+        });
+      }
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        if (installBtn) installBtn.style.display = 'none';
+      });
+    })();
+  </script>
+  <!-- PWA-SW-END -->
 </body>
 </html>
