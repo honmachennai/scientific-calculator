@@ -741,6 +741,11 @@
       font-size: 15px;
       font-weight: 600;
       line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .key-sci .key-main {
+      font-size: 14px;
     }
 
     .key-mem .key-main {
@@ -968,6 +973,24 @@
               <span class="key-main">余数</span>
               <span class="key-sub">除后零头</span>
             </button>
+
+            <!-- Row 5: Fraction, Combination/Permutation, Rounding, Random -->
+            <button type="button" class="key key-sci" data-sci="frac" data-hint="小数变分数：把得数在分数和小数之间一键互换（比如 0.75 变成 3 / 4）">
+              <span class="key-main">S⇔D</span>
+              <span class="key-sub">变分数</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="comb" data-shift-sci="perm" data-hint="算组合（不看顺序）：先输总数再输挑几个（比如 10 C 3 = 120 种挑法）" data-shift-hint="算排列（讲究顺序）：先输总数再输排几个（比如 10 P 3 = 720 种排法）">
+              <span class="key-main">nCr</span>
+              <span class="key-sub">算组合</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="round" data-shift-sci="trunc" data-hint="四舍五入：把小数按满五进一规整成整数（比如 3.6 变成 4）" data-shift-hint="去尾取整：直接把小数点后面的零头去掉，只留整数（比如 3.9 变成 3）">
+              <span class="key-main">四舍五入</span>
+              <span class="key-sub">取整数</span>
+            </button>
+            <button type="button" class="key key-sci" data-sci="rand" data-shift-sci="randint" data-hint="随机小数：像摇骰子一样随机生成一个 0 到 1 之间的小数" data-shift-hint="随机抽签：一键随机抽出一个 1 到 100 之间的整数">
+              <span class="key-main">随机</span>
+              <span class="key-sub">0~1小数</span>
+            </button>
           </div>
 
           <div class="hint-bar" id="hintBar">
@@ -1046,10 +1069,11 @@
         'asin(', 'acos(', 'atan(',
         'log(', 'ln(',
         '√(', '∛(',
-        'abs(', '10^(', 'e^('
+        'abs(', '10^(', 'e^(',
+        'round(', 'trunc('
       ]);
 
-      const BINARY_OPS = new Set(['+', '−', '×', '÷', '^', 'mod', 'ʸ√']);
+      const BINARY_OPS = new Set(['+', '−', '×', '÷', '^', 'mod', 'ʸ√', 'C', 'P']);
       const POSTFIX_OPS = new Set(['!', '%']);
       const CONST_TOKENS = new Set(['π', 'e', 'Ans']);
 
@@ -1229,6 +1253,13 @@
           case 'e^': {
             return normalizeNumber(Math.exp(arg));
           }
+          case 'round': {
+            const rounded = arg >= 0 ? Math.floor(arg + 0.5) : -Math.floor(-arg + 0.5);
+            return normalizeNumber(rounded);
+          }
+          case 'trunc': {
+            return normalizeNumber(Math.trunc(arg));
+          }
           default:
             throw new CalcError('遇到不认识的计算符号了', 'UNKNOWN');
         }
@@ -1272,6 +1303,70 @@
           acc *= i;
         }
         return normalizeNumber(acc);
+      }
+
+      function safeCombination(n, k) {
+        if (n < 0 || k < 0 || !Number.isInteger(n) || !Number.isInteger(k)) {
+          throw new CalcError('算组合只能输入 0 或正整数哦，比如 10 C 3', 'DOMAIN');
+        }
+        if (k > n) {
+          throw new CalcError('挑出来的个数不能比总数还多哦（比如不能从 3 个里挑 5 个）', 'DOMAIN');
+        }
+        const r = Math.min(k, n - k);
+        let acc = 1;
+        for (let i = 1; i <= r; i++) {
+          acc = (acc * (n - r + i)) / i;
+          if (!Number.isFinite(acc)) {
+            throw new CalcError('算出来的选法实在太多，超出计算器范围啦', 'OVERFLOW');
+          }
+        }
+        return normalizeNumber(Math.round(acc));
+      }
+
+      function safePermutation(n, k) {
+        if (n < 0 || k < 0 || !Number.isInteger(n) || !Number.isInteger(k)) {
+          throw new CalcError('算排列只能输入 0 或正整数哦，比如 10 P 3', 'DOMAIN');
+        }
+        if (k > n) {
+          throw new CalcError('排出来的个数不能比总数还多哦（比如不能从 3 个里排 5 个）', 'DOMAIN');
+        }
+        let acc = 1;
+        for (let i = 0; i < k; i++) {
+          acc *= (n - i);
+          if (!Number.isFinite(acc)) {
+            throw new CalcError('算出来的排法实在太多，超出计算器范围啦', 'OVERFLOW');
+          }
+        }
+        return normalizeNumber(acc);
+      }
+
+      function toFractionString(val, maxDenom) {
+        const limit = maxDenom || 10000;
+        if (typeof val !== 'number' || !Number.isFinite(val)) return null;
+        if (Math.abs(val - Math.round(val)) < 1e-11) {
+          return { isInteger: true, text: String(Object.is(Math.round(val), -0) ? 0 : Math.round(val)) };
+        }
+        const abs = Math.abs(val);
+        if (abs > 1e9 || abs < 1e-4) return null;
+
+        const sign = val < 0 ? '−' : '';
+        let h1 = 1, h2 = 0, k1 = 0, k2 = 1;
+        let b = abs;
+        for (let iter = 0; iter < 32; iter++) {
+          const a = Math.floor(b);
+          const h = a * h1 + h2;
+          const k = a * k1 + k2;
+          if (k > limit) break;
+          h2 = h1; h1 = h;
+          k2 = k1; k1 = k;
+          if (Math.abs(abs - h1 / k1) <= 1e-9 * Math.max(1, abs)) {
+            return { isInteger: false, text: sign + h1 + ' / ' + k1, num: (val < 0 ? -1 : 1) * h1, den: k1 };
+          }
+          const rem = b - a;
+          if (rem < 1e-12) break;
+          b = 1 / rem;
+        }
+        return null;
       }
 
       function tokenize(rawTokens, lastAnswer) {
@@ -1445,14 +1540,14 @@
         }
 
         function parseMulDiv() {
-          let left = parseUnary();
+          let left = parseCombPerm();
           while (
             peek() &&
             peek().type === 'OP' &&
             (peek().value === '×' || peek().value === '÷' || peek().value === 'mod')
           ) {
             const op = consume().value;
-            const right = parseUnary();
+            const right = parseCombPerm();
             if (op === '×') {
               left = normalizeNumber(left * right);
             } else if (op === '÷') {
@@ -1465,6 +1560,20 @@
                 throw new CalcError('求余数时，除数不能是 0 哦', 'DIV_ZERO');
               }
               left = normalizeNumber(left % right);
+            }
+          }
+          return left;
+        }
+
+        function parseCombPerm() {
+          let left = parseUnary();
+          while (peek() && peek().type === 'OP' && (peek().value === 'C' || peek().value === 'P')) {
+            const op = consume().value;
+            const right = parseUnary();
+            if (op === 'C') {
+              left = safeCombination(left, right);
+            } else {
+              left = safePermutation(left, right);
             }
           }
           return left;
@@ -1560,6 +1669,7 @@
         evaluateTokens,
         formatNumber,
         numberToTokens,
+        toFractionString,
       };
 
       // ================================================================
@@ -1574,6 +1684,7 @@
         displayResult: '0',
         isPreview: false,
         justEvaluated: false,
+        fractionMode: false,
         lastAnswer: 0,
         angleMode: 'DEG', // 'DEG' or 'RAD'
         shiftActive: false,
@@ -1643,6 +1754,9 @@
         sqrt: { normal: ['√', '开根号'], shifted: ['∛', '开立方'] },
         log: { normal: ['log', '十底对数'], shifted: ['10ˣ', '10的次方'] },
         ln: { normal: ['ln', '自然对数'], shifted: ['eˣ', '自然次方'] },
+        comb: { normal: ['nCr', '算组合'], shifted: ['nPr', '算排列'] },
+        round: { normal: ['四舍五入', '取整数'], shifted: ['去尾取整', '去掉零头'] },
+        rand: { normal: ['随机', '0~1小数'], shifted: ['抽签', '1~100整数'] },
       };
 
       // ================================================================
@@ -1652,10 +1766,14 @@
         if (tk === 'E') return '<span class="expr-exp-tag">×10^</span>';
         if (tk === 'mod') return ' 余数 ';
         if (tk === 'ʸ√') return ' 开方 ';
+        if (tk === 'C') return ' C ';
+        if (tk === 'P') return ' P ';
         if (tk === 'asin(') return 'sin⁻¹(';
         if (tk === 'acos(') return 'cos⁻¹(';
         if (tk === 'atan(') return 'tan⁻¹(';
         if (tk === 'abs(') return '去负号(';
+        if (tk === 'round(') return '四舍五入(';
+        if (tk === 'trunc(') return '去尾取整(';
         if (tk === 'Ans') return '上次结果';
         if (tk === '+' || tk === '−' || tk === '×' || tk === '÷') {
           return ' ' + tk + ' ';
@@ -1669,10 +1787,14 @@
             if (tk === 'E') return '×10^';
             if (tk === 'mod') return ' 余数 ';
             if (tk === 'ʸ√') return ' 开方 ';
+            if (tk === 'C') return ' C ';
+            if (tk === 'P') return ' P ';
             if (tk === 'asin(') return 'sin⁻¹(';
             if (tk === 'acos(') return 'cos⁻¹(';
             if (tk === 'atan(') return 'tan⁻¹(';
             if (tk === 'abs(') return '去负号(';
+            if (tk === 'round(') return '四舍五入(';
+            if (tk === 'trunc(') return '去尾取整(';
             if (tk === 'Ans') return '上次结果';
             if (tk === '+' || tk === '−' || tk === '×' || tk === '÷') return ' ' + tk + ' ';
             return tk;
@@ -1868,6 +1990,7 @@
       }
 
       function insertNumericValue(numVal) {
+        state.fractionMode = false;
         const numTokens = numberToTokens(numVal);
         if (state.justEvaluated) {
           state.exprTokens = numTokens;
@@ -1890,12 +2013,13 @@
 
       function pushToken(tk) {
         clearError();
+        state.fractionMode = false;
 
         // Smart continuation right after '='
         if (state.justEvaluated) {
           const isContinuation = BINARY_OPS.has(tk) || POSTFIX_OPS.has(tk) || tk === 'E';
           if (isContinuation) {
-            const needsWrap = tk === '^' || tk === 'ʸ√' || tk === '!';
+            const needsWrap = tk === '^' || tk === 'ʸ√' || tk === '!' || tk === 'C' || tk === 'P';
             state.exprTokens = lastAnswerSeedTokens(needsWrap);
           } else {
             state.exprTokens = [];
@@ -1930,6 +2054,12 @@
               tokens.push('−');
               updateLivePreview();
               renderDisplay();
+            } else if (tk === 'C' || tk === 'P') {
+              showError(
+                tk === 'C'
+                  ? '请先输入总数，再点“算组合”哦（比如先按 10，点它，再按 3）'
+                  : '请先输入总数，再点“算排列”哦（比如先按 10，点它，再按 3）'
+              );
             } else {
               tokens.push('0', tk);
               updateLivePreview();
@@ -1979,6 +2109,61 @@
         renderDisplay();
       }
 
+      function handleFractionToggle() {
+        clearError();
+        let targetVal = null;
+
+        if (state.justEvaluated) {
+          targetVal = state.lastAnswer;
+        } else if (state.exprTokens.length > 0) {
+          try {
+            targetVal = evaluateTokens(state.exprTokens, state.angleMode, state.lastAnswer);
+            state.lastExprTokens = state.exprTokens.slice();
+            state.lastAnswer = targetVal;
+            state.justEvaluated = true;
+            state.isPreview = false;
+            state.fractionMode = false;
+          } catch (err) {
+            if (err && err.name === 'CalcError') {
+              showError(err.message, err.extra && err.extra.missingCount);
+            } else {
+              showError('请先输完算式再点“变分数”哦');
+            }
+            return;
+          }
+        } else {
+          hintText.textContent = '先算出一个小数，再点 “S⇔D 变分数” 就能互换哦（比如 0.75 → 3 / 4）';
+          return;
+        }
+
+        if (state.fractionMode) {
+          state.fractionMode = false;
+          state.displayResult = formatNumber(targetVal);
+          hintText.textContent = '已经换回小数显示啦：' + state.displayResult;
+          renderDisplay();
+          return;
+        }
+
+        const frac = toFractionString(targetVal, 10000);
+        if (!frac) {
+          state.displayResult = formatNumber(targetVal);
+          hintText.textContent = '这个小数没办法化成分母较小的简单分数哦';
+          renderDisplay();
+          return;
+        }
+        if (frac.isInteger) {
+          state.displayResult = frac.text;
+          hintText.textContent = frac.text + ' 已经是整数了，不需要变分数哦';
+          renderDisplay();
+          return;
+        }
+
+        state.fractionMode = true;
+        state.displayResult = frac.text;
+        hintText.textContent = '已化成分数：' + frac.text + '（再点一下 “S⇔D” 可换回小数）';
+        renderDisplay();
+      }
+
       function handleSciAction(sciKey) {
         clearError();
         switch (sciKey) {
@@ -2002,7 +2187,37 @@
           case 'pow': pushToken('^'); break;
           case 'nthroot': pushToken('ʸ√'); break;
           case 'sciexp': pushToken('E'); break;
+          case 'frac': handleFractionToggle(); break;
+          case 'comb': pushToken('C'); break;
+          case 'perm': pushToken('P'); break;
+          case 'round':
+          case 'trunc': {
+            const fnTok = sciKey === 'round' ? 'round(' : 'trunc(';
+            if (state.justEvaluated) {
+              state.fractionMode = false;
+              state.exprTokens = [fnTok, ...numberToTokens(state.lastAnswer), ')'];
+              state.justEvaluated = false;
+              state.lastExprTokens = null;
+              handleEquals();
+              return;
+            }
+            pushToken(fnTok);
+            break;
+          }
+          case 'rand': {
+            const val = Number((Math.floor(Math.random() * 1000) / 1000).toFixed(3));
+            insertNumericValue(val);
+            hintText.textContent = '刚摇出来的随机小数（0到1）是 ' + formatNumber(val);
+            break;
+          }
+          case 'randint': {
+            const val = Math.floor(Math.random() * 100) + 1;
+            insertNumericValue(val);
+            hintText.textContent = '刚抽签摇出来的随机整数（1到100）是 ' + val;
+            break;
+          }
           case 'sq': {
+            state.fractionMode = false;
             if (state.justEvaluated) {
               state.exprTokens = lastAnswerSeedTokens(true);
               state.justEvaluated = false;
@@ -2018,6 +2233,7 @@
             break;
           }
           case 'cube': {
+            state.fractionMode = false;
             if (state.justEvaluated) {
               state.exprTokens = lastAnswerSeedTokens(true);
               state.justEvaluated = false;
@@ -2033,6 +2249,7 @@
             break;
           }
           case 'inv': {
+            state.fractionMode = false;
             if (state.justEvaluated) {
               const ansTokens = numberToTokens(state.lastAnswer);
               state.exprTokens = ['1', '÷', '(', ...ansTokens, ')'];
@@ -2070,6 +2287,7 @@
 
       function handleNegate() {
         clearError();
+        state.fractionMode = false;
         if (state.justEvaluated) {
           const flipped = normalizeNumber(-state.lastAnswer);
           state.lastAnswer = flipped;
@@ -2113,6 +2331,7 @@
 
       function handleBackspace() {
         clearError();
+        state.fractionMode = false;
         if (state.justEvaluated && state.lastExprTokens) {
           // Step back into editing the previous expression instead of wiping it!
           state.exprTokens = state.lastExprTokens.slice();
@@ -2131,6 +2350,7 @@
 
       function handleClear() {
         clearError();
+        state.fractionMode = false;
         state.exprTokens = [];
         state.lastExprTokens = null;
         state.displayResult = '0';
@@ -2141,6 +2361,7 @@
 
       function handleEquals() {
         clearError();
+        state.fractionMode = false;
         if (state.exprTokens.length === 0) {
           return;
         }

@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME = 'sci-calc-offline-v1';
+var CACHE_NAME = 'sci-calc-offline-v2';
 var ASSETS = [
   './',
   './index.html',
